@@ -18,6 +18,21 @@ services:
       - /home/bluemogul/.config/opencode:/home/node/.config/opencode
       - /home/bluemogul/.local/share/opencode:/home/node/.local/share/opencode
       - /home/bluemogul/.openchamber/data:/data
+    # Coolify generates Traefik labels for a single port per service (3002 here), so the API on 4096
+    # gets its own router. Network name == application uuid (Coolify convention).
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=jwd0mapfri5l0yavttaehwhv"
+      - "traefik.http.routers.opencodeapi-http.entryPoints=http"
+      - "traefik.http.routers.opencodeapi-http.middlewares=redirect-to-https"
+      - "traefik.http.routers.opencodeapi-http.rule=Host(`opencode-api.bluemogul.us`)"
+      - "traefik.http.routers.opencodeapi-http.service=opencodeapi"
+      - "traefik.http.routers.opencodeapi-https.entryPoints=https"
+      - "traefik.http.routers.opencodeapi-https.rule=Host(`opencode-api.bluemogul.us`)"
+      - "traefik.http.routers.opencodeapi-https.service=opencodeapi"
+      - "traefik.http.routers.opencodeapi-https.tls=true"
+      - "traefik.http.routers.opencodeapi-https.tls.certresolver=letsencrypt"
+      - "traefik.http.services.opencodeapi.loadbalancer.server.port=4096"
     environment:
       OPENCHAMBER_HOST: "0.0.0.0"
       OPENCHAMBER_DATA_DIR: "/data"
