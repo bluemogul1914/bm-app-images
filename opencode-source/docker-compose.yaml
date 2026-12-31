@@ -33,6 +33,18 @@ services:
       - "traefik.http.routers.opencodeapi-https.tls=true"
       - "traefik.http.routers.opencodeapi-https.tls.certresolver=letsencrypt"
       - "traefik.http.services.opencodeapi.loadbalancer.server.port=4096"
+      # chamber.bluemogul.us was a separate OpenChamber image with no opencode behind it. Point it at
+      # this same container instead, so both hostnames run one aligned stack (no version drift).
+      - "traefik.http.routers.opencodeui-chamber-http.entryPoints=http"
+      - "traefik.http.routers.opencodeui-chamber-http.middlewares=redirect-to-https"
+      - "traefik.http.routers.opencodeui-chamber-http.rule=Host(`chamber.bluemogul.us`)"
+      - "traefik.http.routers.opencodeui-chamber-http.service=opencodeui-chamber"
+      - "traefik.http.routers.opencodeui-chamber-https.entryPoints=https"
+      - "traefik.http.routers.opencodeui-chamber-https.rule=Host(`chamber.bluemogul.us`)"
+      - "traefik.http.routers.opencodeui-chamber-https.service=opencodeui-chamber"
+      - "traefik.http.routers.opencodeui-chamber-https.tls=true"
+      - "traefik.http.routers.opencodeui-chamber-https.tls.certresolver=letsencrypt"
+      - "traefik.http.services.opencodeui-chamber.loadbalancer.server.port=3002"
     environment:
       OPENCHAMBER_HOST: "0.0.0.0"
       OPENCHAMBER_DATA_DIR: "/data"
