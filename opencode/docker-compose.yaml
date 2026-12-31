@@ -1,0 +1,27 @@
+# Coolify deploys this as a "dockercompose" build pack, which is the only way to get real bind
+# mounts: the application API ignores custom_docker_run_options, and its storages endpoint accepts
+# named volumes only. Bind mounts are required because OpenCode must work on the host's real
+# workspace and reuse its existing auth/state.
+services:
+  opencode:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "3002"
+    volumes:
+      - /home/bluemogul/workspace:/workspace
+      - /home/bluemogul/.config/opencode:/home/node/.config/opencode
+      - /home/bluemogul/.local/share/opencode:/home/node/.local/share/opencode
+      - /home/bluemogul/.openchamber/data:/data
+    environment:
+      OPENCHAMBER_HOST: "0.0.0.0"
+      OPENCHAMBER_DATA_DIR: "/data"
+      OPENCODE_HOST: "127.0.0.1"
+      OPENCODE_PORT: "4096"
+      OPENCODE_SKIP_START: "true"
+      OPENCODE_SERVER_USERNAME: "opencode"
+      OPENCODE_SERVER_PASSWORD: ${OPENCODE_SERVER_PASSWORD}
+      OPENCHAMBER_UI_PASSWORD: ${OPENCHAMBER_UI_PASSWORD}
+      NOUS_API_KEY: ${NOUS_API_KEY}
