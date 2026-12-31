@@ -32,18 +32,22 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=build /src/packages/cli/dist/cli-linux-x64/bin/opencode /usr/local/bin/opencode
 RUN chmod 755 /usr/local/bin/opencode && ln -sf /usr/local/bin/opencode /usr/local/bin/opencode2 \
  && opencode --version
-# OpenChamber pins the @opencode/client + schema libraries it talks to the API with. 2.1.0 pinned
-# 2.0.21 while the server here is 2.7.0 — three minors of drift, and its About page reports the
-# client version, which reads as "the UI is on 2.0.21". Install into a real package dir so npm
-# overrides apply, and force the client/schema to the server's own version.
+# OpenChamber pins the @opencode/client + schema libraries it talks to the API with, and ships them
+# BUNDLED inside its own tarball — npm overrides cannot replace them. Version 2.1.0 pinned client
+# 2.0.21 while the server here is 2.7.0: three minors of drift, and its About page reports the
+# client version, which reads as "the UI is on 2.0.21". Install into a real package dir, then swap
+# the bundled libs to the server's version (see pin-opencode-client.sh).
 ARG OPENCHAMBER_VERSION=2.12.1
 ARG OPENCODE_CLIENT_VERSION=2.7.0
-RUN mkdir -p /opt/oc && cd /opt/oc \
- && printf '{"name":"oc-host","private":true,"dependencies":{"@openchamber/web":"%s"},"overrides":{"@opencode/client":"%s","@opencode/schema":"%s"}}' \
-      "$OPENCHAMBER_VERSION" "$OPENCODE_CLIENT_VERSION" "$OPENCODE_CLIENT_VERSION" > package.json \
+COPY pin-opencode-client.sh /usr/local/bin/pin-opencode-client.sh
+RUN chmod 755 /usr/local/bin/pin-opencode-client.sh \
+ && mkdir -p /opt/oc && cd /opt/oc \
+ && printf '{"name":"oc-host","private":true,"dependencies":{"@openchamber/web":"%s"}}' "$OPENCHAMBER_VERSION" > package.json \
  && npm install --omit=dev --no-audit --no-fund --loglevel=error \
- && node -e "const g=p=>{try{return require(p).version}catch(e){return null}};console.log('[build] openchamber', g('/opt/oc/node_modules/@openchamber/web/package.json'), '| client', g('/opt/oc/node_modules/@opencode/client/package.json') || g('/opt/oc/node_modules/@openchamber/web/node_modules/@opencode/client/package.json') || 'nested/unknown')" \
+ && /usr/local/bin/pin-opencode-client.sh "$OPENCODE_CLIENT_VERSION" \
+ && node -e "const g=p=>{try{return require(p).version}catch(e){return null}};console.log('[build] openchamber', g('/opt/oc/node_modules/@openchamber/web/package.json'))" \
  && ln -sf /opt/oc/node_modules/.bin/openchamber /usr/local/bin/openchamber
+
 # node:22-slim already owns uid/gid 1000 as "node", matching the host user so bind-mounted
 # workspace files keep their owner. Never create another uid-1000 user.
 # docker creates missing bind-mount parents as root; pre-create state/config dirs for the app user.
