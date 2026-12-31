@@ -36,7 +36,7 @@ RUN chmod 755 /usr/local/bin/opencode && ln -sf /usr/local/bin/opencode /usr/loc
 # 2.0.21 while the server here is 2.7.0 — three minors of drift, and its About page reports the
 # client version, which reads as "the UI is on 2.0.21". Install into a real package dir so npm
 # overrides apply, and force the client/schema to the server's own version.
-ARG OPENCHAMBER_VERSION=2.12.2
+ARG OPENCHAMBER_VERSION=2.12.1
 ARG OPENCODE_CLIENT_VERSION=2.7.0
 RUN mkdir -p /opt/oc && cd /opt/oc \
  && printf '{"name":"oc-host","private":true,"dependencies":{"@openchamber/web":"%s"},"overrides":{"@opencode/client":"%s","@opencode/schema":"%s"}}' \
