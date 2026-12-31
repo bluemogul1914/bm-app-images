@@ -25,3 +25,5 @@ services:
       OPENCODE_SERVER_PASSWORD: ${OPENCODE_SERVER_PASSWORD}
       OPENCHAMBER_UI_PASSWORD: ${OPENCHAMBER_UI_PASSWORD}
       NOUS_API_KEY: ${NOUS_API_KEY}
+      # Coolify magic var: declaring it lets the platform attach the public domain
+      SERVICE_FQDN_OPENCODE_3002: ${SERVICE_FQDN_OPENCODE_3002}
