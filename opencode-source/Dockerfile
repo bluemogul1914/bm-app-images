@@ -32,7 +32,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=build /src/packages/cli/dist/cli-linux-x64/bin/opencode /usr/local/bin/opencode
 RUN chmod 755 /usr/local/bin/opencode && ln -sf /usr/local/bin/opencode /usr/local/bin/opencode2 \
  && opencode --version
-RUN npm install -g @openchamber/web@2.1.0
+# OpenChamber pins the @opencode/client + schema libraries it talks to the API with. 2.1.0 pinned
+# 2.0.21 while the server here is 2.7.0 — three minors of drift, and its About page reports the
+# client version, which reads as "the UI is on 2.0.21". Install into a real package dir so npm
+# overrides apply, and force the client/schema to the server's own version.
+ARG OPENCHAMBER_VERSION=2.12.2
+ARG OPENCODE_CLIENT_VERSION=2.7.0
+RUN mkdir -p /opt/oc && cd /opt/oc \
+ && printf '%s' '{"name":"oc-host","private":true,"dependencies":{"@openchamber/web":"${OPENCHAMBER_VERSION}"},"overrides":{"@opencode/client":"${OPENCODE_CLIENT_VERSION}","@opencode/schema":"${OPENCODE_CLIENT_VERSION}"}}' > package.json \
+ && npm install --omit=dev --no-audit --no-fund --loglevel=error \
+ && node -e "console.log('[build] openchamber', require('/opt/oc/node_modules/@openchamber/web/package.json').version, '| client', require('/opt/oc/node_modules/@opencode/client/package.json').version, '| schema', require('/opt/oc/node_modules/@opencode/schema/package.json').version)" \
+ && ln -sf /opt/oc/node_modules/.bin/openchamber /usr/local/bin/openchamber
 # node:22-slim already owns uid/gid 1000 as "node", matching the host user so bind-mounted
 # workspace files keep their owner. Never create another uid-1000 user.
 # docker creates missing bind-mount parents as root; pre-create state/config dirs for the app user.
@@ -41,7 +51,8 @@ RUN mkdir -p /home/node/.local/state /home/node/.local/share/opencode /home/node
 COPY --chown=node:node entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod 755 /usr/local/bin/entrypoint.sh
 USER node
-ENV HOME=/home/node \
+ENV NODE_PATH=/opt/oc/node_modules \
+    HOME=/home/node \
     OPENCHAMBER_HOST=0.0.0.0 \
     OPENCHAMBER_DATA_DIR=/data \
     OPENCODE_HOST=127.0.0.1 \
