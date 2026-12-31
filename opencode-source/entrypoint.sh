@@ -4,7 +4,8 @@ set -euo pipefail
 mkdir -p "${OPENCHAMBER_DATA_DIR:-/data}"
 echo "[entrypoint] opencode $(opencode --version 2>/dev/null || echo '?') on ${OPENCODE_HOST}:${OPENCODE_PORT}"
 
-opencode serve --port "${OPENCODE_PORT}" --hostname "${OPENCODE_HOST}" &
+# bind 0.0.0.0 so the Traefik router can reach the API; openchamber still connects to 127.0.0.1
+opencode serve --port "${OPENCODE_PORT}" --hostname "${OPENCODE_BIND:-0.0.0.0}" &
 OC_PID=$!
 
 tcp_ready() {

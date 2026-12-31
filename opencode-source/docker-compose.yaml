@@ -11,6 +11,8 @@ services:
     restart: unless-stopped
     ports:
       - "3002"
+      # API port: routed by Traefik to opencode-api.bluemogul.us, never published on the host
+      - "4096"
     volumes:
       - /home/bluemogul/workspace:/workspace
       - /home/bluemogul/.config/opencode:/home/node/.config/opencode
@@ -28,3 +30,4 @@ services:
       NOUS_API_KEY: ${NOUS_API_KEY}
       # Coolify magic var: declaring it lets the platform attach the public domain
       SERVICE_FQDN_OPENCODE_3002: ${SERVICE_FQDN_OPENCODE_3002}
+      SERVICE_FQDN_OPENCODE_4096: ${SERVICE_FQDN_OPENCODE_4096}
