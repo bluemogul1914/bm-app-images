@@ -39,7 +39,8 @@ RUN chmod 755 /usr/local/bin/opencode && ln -sf /usr/local/bin/opencode /usr/loc
 ARG OPENCHAMBER_VERSION=2.12.2
 ARG OPENCODE_CLIENT_VERSION=2.7.0
 RUN mkdir -p /opt/oc && cd /opt/oc \
- && printf '%s' '{"name":"oc-host","private":true,"dependencies":{"@openchamber/web":"${OPENCHAMBER_VERSION}"},"overrides":{"@opencode/client":"${OPENCODE_CLIENT_VERSION}","@opencode/schema":"${OPENCODE_CLIENT_VERSION}"}}' > package.json \
+ && printf '{"name":"oc-host","private":true,"dependencies":{"@openchamber/web":"%s"},"overrides":{"@opencode/client":"%s","@opencode/schema":"%s"}}' \
+      "$OPENCHAMBER_VERSION" "$OPENCODE_CLIENT_VERSION" "$OPENCODE_CLIENT_VERSION" > package.json \
  && npm install --omit=dev --no-audit --no-fund --loglevel=error \
  && node -e "console.log('[build] openchamber', require('/opt/oc/node_modules/@openchamber/web/package.json').version, '| client', require('/opt/oc/node_modules/@opencode/client/package.json').version, '| schema', require('/opt/oc/node_modules/@opencode/schema/package.json').version)" \
  && ln -sf /opt/oc/node_modules/.bin/openchamber /usr/local/bin/openchamber
