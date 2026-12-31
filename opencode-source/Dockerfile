@@ -14,11 +14,15 @@ WORKDIR /src
 RUN git clone --filter=blob:none "$OPENCODE_REPO" . && git checkout "$OPENCODE_REF"
 RUN bun install --frozen-lockfile
 WORKDIR /src/packages/cli
-# Without OPENCODE_VERSION the build stamps a preview version (0.0.0-detached-<ts>) and OpenChamber
-# refuses to talk to anything below 2.0.20. Use the version the source tree declares.
-RUN export OPENCODE_VERSION=$(bun -e "console.log(require('/src/package.json').version)") \
- && echo "building opencode ${OPENCODE_VERSION}" \
- && bun script/build.ts --skip-web-ui
+# Full builds compile six platform variants and download a ~50 MB asset bundle; inside a Coolify
+# build container that download repeatedly stalled the deployment. We only ever run linux-x64, so:
+#   --single                build just this platform
+#   --skip-web-ui           OpenChamber is the UI, the Rune web bundle is not needed
+#   --skip-ripgrep          ripgrep comes from apt in the runtime image instead of being downloaded
+# OPENCODE_VERSION must be set or the binary stamps 0.0.0-detached-<ts>, which OpenChamber rejects
+# as older than 2.0.20.
+COPY build-opencode.sh /usr/local/bin/build-opencode.sh
+RUN chmod 755 /usr/local/bin/build-opencode.sh && /usr/local/bin/build-opencode.sh
 
 FROM node:22-slim
 USER root
