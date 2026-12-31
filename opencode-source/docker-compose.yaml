@@ -5,9 +5,10 @@
 # workspace and reuse its existing auth/state.
 services:
   opencode:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    # Consume a prebuilt image instead of building on every deploy: Coolify's build of this
+    # monorepo repeatedly stalled on a ~50 MB asset fetch, so the image is built on the host
+    # (docker build -t bm-opencode:<sha> .) and referenced by tag here.
+    image: ${OPENCODE_IMAGE}
     restart: unless-stopped
     ports:
       - "3002"
