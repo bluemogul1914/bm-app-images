@@ -42,7 +42,7 @@ RUN mkdir -p /opt/oc && cd /opt/oc \
  && printf '{"name":"oc-host","private":true,"dependencies":{"@openchamber/web":"%s"},"overrides":{"@opencode/client":"%s","@opencode/schema":"%s"}}' \
       "$OPENCHAMBER_VERSION" "$OPENCODE_CLIENT_VERSION" "$OPENCODE_CLIENT_VERSION" > package.json \
  && npm install --omit=dev --no-audit --no-fund --loglevel=error \
- && node -e "console.log('[build] openchamber', require('/opt/oc/node_modules/@openchamber/web/package.json').version, '| client', require('/opt/oc/node_modules/@opencode/client/package.json').version, '| schema', require('/opt/oc/node_modules/@opencode/schema/package.json').version)" \
+ && node -e "const g=p=>{try{return require(p).version}catch(e){return null}};console.log('[build] openchamber', g('/opt/oc/node_modules/@openchamber/web/package.json'), '| client', g('/opt/oc/node_modules/@opencode/client/package.json') || g('/opt/oc/node_modules/@openchamber/web/node_modules/@opencode/client/package.json') || 'nested/unknown')" \
  && ln -sf /opt/oc/node_modules/.bin/openchamber /usr/local/bin/openchamber
 # node:22-slim already owns uid/gid 1000 as "node", matching the host user so bind-mounted
 # workspace files keep their owner. Never create another uid-1000 user.
