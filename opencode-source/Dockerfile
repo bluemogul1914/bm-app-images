@@ -1,0 +1,46 @@
+# OpenCode built FROM SOURCE (github.com/anomalyco/opencode) instead of the npm package,
+# bundled with OpenChamber for the web UI. They are coupled over localhost HTTP, so one container.
+#
+# The upstream repo is a bun monorepo; packages/cli/script/build.ts produces a compiled binary.
+# It insists on a prebuilt Rune web bundle unless told otherwise, so the build is headless
+# (--skip-web-ui): the UI is OpenChamber, not the bundled desktop web app.
+FROM oven/bun:1.4.4 AS build
+ARG OPENCODE_REPO=https://github.com/anomalyco/opencode.git
+# pinned: reproducible builds; bump deliberately
+ARG OPENCODE_REF=6208e25094c57e32fe6e796e2cce1a9d94a9d461
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      git ca-certificates curl unzip python3 && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+RUN git clone --filter=blob:none "$OPENCODE_REPO" . && git checkout "$OPENCODE_REF"
+RUN bun install --frozen-lockfile
+WORKDIR /src/packages/cli
+RUN bun script/build.ts --skip-web-ui
+
+FROM node:22-slim
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates curl git ripgrep procps && rm -rf /var/lib/apt/lists/*
+# compiled CLI from the source build
+COPY --from=build /src/packages/cli/dist/cli-linux-x64/bin/opencode /usr/local/bin/opencode
+RUN chmod 755 /usr/local/bin/opencode && ln -sf /usr/local/bin/opencode /usr/local/bin/opencode2 \
+ && opencode --version
+RUN npm install -g @openchamber/web@2.1.0
+# node:22-slim already owns uid/gid 1000 as "node", matching the host user so bind-mounted
+# workspace files keep their owner. Never create another uid-1000 user.
+# docker creates missing bind-mount parents as root; pre-create state/config dirs for the app user.
+RUN mkdir -p /home/node/.local/state /home/node/.local/share/opencode /home/node/.config/opencode \
+ && chown -R node:node /home/node
+COPY --chown=node:node entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod 755 /usr/local/bin/entrypoint.sh
+USER node
+ENV HOME=/home/node \
+    OPENCHAMBER_HOST=0.0.0.0 \
+    OPENCHAMBER_DATA_DIR=/data \
+    OPENCODE_HOST=127.0.0.1 \
+    OPENCODE_PORT=4096 \
+    OPENCODE_SKIP_START=true \
+    OPENCODE_SERVER_USERNAME=opencode
+EXPOSE 3002
+HEALTHCHECK --interval=30s --timeout=10s --start-period=90s --retries=3 \
+  CMD curl -fsS http://127.0.0.1:3002/ > /dev/null || exit 1
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
