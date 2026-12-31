@@ -14,7 +14,11 @@ WORKDIR /src
 RUN git clone --filter=blob:none "$OPENCODE_REPO" . && git checkout "$OPENCODE_REF"
 RUN bun install --frozen-lockfile
 WORKDIR /src/packages/cli
-RUN bun script/build.ts --skip-web-ui
+# Without OPENCODE_VERSION the build stamps a preview version (0.0.0-detached-<ts>), and OpenChamber
+# refuses to talk to anything below 2.0.20. Take the version declared by the source tree.
+RUN export OPENCODE_VERSION="$(grep -m1 '\"version\"' /src/package.json | cut -d'\"' -f4)" \
+ && echo "building opencode ${OPENCODE_VERSION}" \
+ && bun script/build.ts --skip-web-ui
 
 FROM node:22-slim
 USER root
