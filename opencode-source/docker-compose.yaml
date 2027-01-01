@@ -5,9 +5,11 @@
 # workspace and reuse its existing auth/state.
 services:
   opencode:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    # Built OUTSIDE Coolify (see ../build-and-push.sh) and shipped to the host: a source build of this
+    # monorepo adds ~13 GB to the builder's disk, and doing that on the 150 GB production host filled
+    # it and took coolify-db down. pull_policy: never keeps deploys from reaching for a registry.
+    image: bm-opencode:0a8485f
+    pull_policy: never
     restart: unless-stopped
     ports:
       - "3002"
