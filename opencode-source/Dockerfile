@@ -27,7 +27,10 @@ RUN chmod 755 /usr/local/bin/build-opencode.sh && /usr/local/bin/build-opencode.
 FROM node:22-slim
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl git ripgrep procps && rm -rf /var/lib/apt/lists/*
+      ca-certificates curl git ripgrep procps iproute2 lsof && rm -rf /var/lib/apt/lists/*
+# iproute2 (ss) + lsof are required by OpenChamber's dev-server discovery: it lists preview
+# servers by scanning listening ports, and node:22-slim ships neither tool, so the Browser
+# panel stayed empty even while vite was serving.
 # compiled CLI from the source build
 COPY --from=build /src/packages/cli/dist/cli-linux-x64/bin/opencode /usr/local/bin/opencode
 RUN chmod 755 /usr/local/bin/opencode && ln -sf /usr/local/bin/opencode /usr/local/bin/opencode2 \
